@@ -86,6 +86,7 @@ data class Settings(
     // Gemini
     val geminiApiKey: String = GeminiApiKeyPreference.default,
     val geminiModel: String = GeminiModelPreference.default,
+    val geminiTranslationModel: String = GeminiTranslationModelPreference.default,
     val geminiPrompt: String = GeminiPromptPreference.default,
     val geminiTranslationPrompt: String = GeminiTranslationPromptPreference.default,
 )

@@ -22,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,15 +32,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.GeminiApiKeyPreference
 import me.ash.reader.infrastructure.preference.GeminiModelPreference
 import me.ash.reader.infrastructure.preference.GeminiPromptPreference
+import me.ash.reader.infrastructure.preference.GeminiTranslationModelPreference
 import me.ash.reader.infrastructure.preference.GeminiTranslationPromptPreference
 import me.ash.reader.infrastructure.preference.LocalGeminiApiKey
 import me.ash.reader.infrastructure.preference.LocalGeminiModel
 import me.ash.reader.infrastructure.preference.LocalGeminiPrompt
+import me.ash.reader.infrastructure.preference.LocalGeminiTranslationModel
 import me.ash.reader.infrastructure.preference.LocalGeminiTranslationPrompt
 import me.ash.reader.ui.component.base.FeedbackIconButton
 
@@ -53,10 +58,27 @@ fun GeminiSettingsPage(
     
     val apiKey = LocalGeminiApiKey.current
     val model = LocalGeminiModel.current
+    val translationModel = LocalGeminiTranslationModel.current
     val prompt = LocalGeminiPrompt.current
     val translationPrompt = LocalGeminiTranslationPrompt.current
     
-    var expanded by remember { mutableStateOf(false) }
+    var expandedModel by remember { mutableStateOf(false) }
+    var expandedTranslationModel by remember { mutableStateOf(false) }
+    
+    var promptState by remember { mutableStateOf(TextFieldValue(prompt, TextRange(prompt.length))) }
+    var translationPromptState by remember { mutableStateOf(TextFieldValue(translationPrompt, TextRange(translationPrompt.length))) }
+
+    LaunchedEffect(prompt) {
+        if (promptState.text != prompt) {
+            promptState = promptState.copy(text = prompt, selection = TextRange(prompt.length))
+        }
+    }
+
+    LaunchedEffect(translationPrompt) {
+        if (translationPromptState.text != translationPrompt) {
+            translationPromptState = translationPromptState.copy(text = translationPrompt, selection = TextRange(translationPrompt.length))
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -111,24 +133,24 @@ fun GeminiSettingsPage(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             
-                            // Model Selection
+                            // Summarization Model Selection
                             ExposedDropdownMenuBox(
-                                expanded = expanded,
-                                onExpandedChange = { expanded = !expanded }
+                                expanded = expandedModel,
+                                onExpandedChange = { expandedModel = !expandedModel }
                             ) {
                                 OutlinedTextField(
                                     value = model,
                                     onValueChange = {},
                                     readOnly = true,
-                                    label = { Text("Model") },
+                                    label = { Text("Summarization Model") },
                                     trailingIcon = {
-                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedModel)
                                     },
                                     modifier = Modifier.menuAnchor().fillMaxWidth()
                                 )
                                 ExposedDropdownMenu(
-                                    expanded = expanded,
-                                    onDismissRequest = { expanded = false }
+                                    expanded = expandedModel,
+                                    onDismissRequest = { expandedModel = false }
                                 ) {
                                     val userRequestedModels = GeminiModelPreference.availableModels
                                     
@@ -137,7 +159,41 @@ fun GeminiSettingsPage(
                                             text = { Text(m) },
                                             onClick = {
                                                 GeminiModelPreference.put(context, coroutineScope, m)
-                                                expanded = false
+                                                expandedModel = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                             // Translation Model Selection
+                            ExposedDropdownMenuBox(
+                                expanded = expandedTranslationModel,
+                                onExpandedChange = { expandedTranslationModel = !expandedTranslationModel }
+                            ) {
+                                OutlinedTextField(
+                                    value = translationModel,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text("Translation Model") },
+                                    trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedTranslationModel)
+                                    },
+                                    modifier = Modifier.menuAnchor().fillMaxWidth()
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = expandedTranslationModel,
+                                    onDismissRequest = { expandedTranslationModel = false }
+                                ) {
+                                    val userRequestedModels = GeminiModelPreference.availableModels
+                                    
+                                    userRequestedModels.forEach { m ->
+                                        DropdownMenuItem(
+                                            text = { Text(m) },
+                                            onClick = {
+                                                GeminiTranslationModelPreference.put(context, coroutineScope, m)
+                                                expandedTranslationModel = false
                                             }
                                         )
                                     }
@@ -146,16 +202,17 @@ fun GeminiSettingsPage(
                             Spacer(modifier = Modifier.height(16.dp))
                             
                             OutlinedTextField(
-                                value = prompt,
+                                value = promptState,
                                 onValueChange = {
-                                    GeminiPromptPreference.put(context, coroutineScope, it)
+                                    promptState = it
+                                    GeminiPromptPreference.put(context, coroutineScope, it.text)
                                 },
                                 label = { Text("Summarization Prompt") },
                                 minLines = 3,
                                 maxLines = 5,
                                 modifier = Modifier.fillMaxWidth(),
                                 suffix = {
-                                    if (prompt.isNotEmpty()) {
+                                    if (promptState.text.isNotEmpty()) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_hourglass_empty_black_24dp),
                                             contentDescription = null,
@@ -168,16 +225,17 @@ fun GeminiSettingsPage(
                             Spacer(modifier = Modifier.height(16.dp))
 
                             OutlinedTextField(
-                                value = translationPrompt,
+                                value = translationPromptState,
                                 onValueChange = {
-                                    GeminiTranslationPromptPreference.put(context, coroutineScope, it)
+                                    translationPromptState = it
+                                    GeminiTranslationPromptPreference.put(context, coroutineScope, it.text)
                                 },
                                 label = { Text("Translation Prompt") },
                                 minLines = 3,
                                 maxLines = 5,
                                 modifier = Modifier.fillMaxWidth(),
                                 suffix = {
-                                    if (translationPrompt.isNotEmpty()) {
+                                    if (translationPromptState.text.isNotEmpty()) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_hourglass_empty_black_24dp),
                                             contentDescription = null,
