@@ -32,6 +32,7 @@ import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
 import me.ash.reader.ui.page.home.feeds.FeedsPage
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 import me.ash.reader.ui.page.nav3.key.Route
+import me.ash.reader.ui.page.settings.GeminiSettingsPage
 import me.ash.reader.ui.page.settings.SettingsPage
 import me.ash.reader.ui.page.settings.accounts.AccountDetailsPage
 import me.ash.reader.ui.page.settings.accounts.AccountViewModel
@@ -135,7 +136,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                         ListDetailPaneScaffoldRole.Detail,
                                         ArticleData(key.articleId),
                                     )
-                                }
+                                 }
                             }
 
                             val viewModel = hiltViewModel<ArticleListReaderViewModel>()
@@ -151,26 +152,6 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             )
                         }
                     }
-                    //                    is Route.Reading -> {
-                    //                        NavEntry(key) {
-                    //                            val articleId = key.articleId
-                    //
-                    //                            val readingViewModel: ReadingViewModel =
-                    //                                hiltViewModel<
-                    //                                    ReadingViewModel,
-                    //                                    ReadingViewModel.ReadingViewModelFactory,
-                    //                                > { factory ->
-                    //                                    factory.create(articleId.toString(), null)
-                    //                                }
-                    //
-                    //                            ReadingPage(
-                    //                                readingViewModel = readingViewModel,
-                    //                                onBack = onBack,
-                    //                                onNavigateToStylePage = {
-                    // backStack.add(Route.ReadingPageStyle) },
-                    //                            )
-                    //                        }
-                    //                    }
                     Route.Startup -> {
                         NavEntry(key) {
                             StartupPage(onNavigateToFeeds = { backStack.add(Route.Feeds) })
@@ -188,6 +169,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                     backStack.add(Route.Troubleshooting)
                                 },
                                 navigateToTipsAndSupport = { backStack.add(Route.TipsAndSupport) },
+                                navigateToGeminiSettings = { backStack.add(Route.GeminiSettings) },
                             )
                         }
                     Route.Accounts ->
@@ -273,6 +255,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             )
                         }
                     Route.LicenseList -> NavEntry(key) { LicenseListPage(onBack = onBack) }
+                    Route.GeminiSettings -> NavEntry(key) { GeminiSettingsPage(onBack = onBack) }
                     else -> NavEntry(key) { throw Exception("Unknown destination") }
                 }
             },

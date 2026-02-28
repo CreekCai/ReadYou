@@ -374,7 +374,7 @@
     <string name="last_updated">Last updated</string>
     <string name="no_unread_articles">No unread articles</string>
     <string name="list_widget_label">List view</string>
-    <string name="card_widget_label">Card view</string>"
+    <string name="card_widget_label">Card view</string>
     <string name="widget_description">View latest unread articles from selected sources</string>
     <string name="apply">Apply</string>
     <string name="notifications">Notifications</string>
@@ -386,4 +386,11 @@
     <string name="parse_full_content_desc">Fetch full articles from webpages</string>
     <string name="enable">Enable</string>
     <string name="disable">Disable</string>
+    <string name="gemini_ai">Gemini AI</string>
+    <string name="gemini_ai_desc">Configure Gemini AI model and API Key</string>
+    <string name="api_key">API Key</string>
+    <string name="model">Model</string>
+    <string name="ai_summary">AI Summary</string>
+    <string name="summarizing">Summarizing…</string>
+    <string name="prompt">Prompt</string>
 </resources>

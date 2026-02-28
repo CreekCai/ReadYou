@@ -35,6 +35,7 @@ import me.ash.reader.domain.model.article.ArticleFlowItem
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.general.MarkAsReadConditions
+import me.ash.reader.domain.service.GeminiService
 import me.ash.reader.domain.service.GoogleReaderRssService
 import me.ash.reader.domain.service.LocalRssService
 import me.ash.reader.domain.service.RssService
@@ -51,7 +52,7 @@ import timber.log.Timber
 private const val TAG = "FlowViewModel"
 
 @OptIn(FlowPreview::class)
-@HiltViewModel()
+@HiltViewModel
 class ArticleListReaderViewModel
 @Inject
 constructor(
@@ -66,8 +67,52 @@ constructor(
     val textToSpeechManager: TextToSpeechManager,
     private val imageDownloader: AndroidImageDownloader,
     private val articleListUseCase: ArticlePagingListUseCase,
+    private val geminiService: GeminiService,
     workManager: WorkManager,
 ) : ViewModel() {
+
+    private val _summarizationState = MutableStateFlow<SummarizationState>(SummarizationState.Idle)
+    val summarizationState: StateFlow<SummarizationState> = _summarizationState.asStateFlow()
+
+    fun summarizeArticle() {
+        val currentText = readerStateStateFlow.value.content.text
+        if (currentText.isNullOrBlank()) {
+             _summarizationState.value = SummarizationState.Error("No content to summarize")
+            return
+        }
+        
+        viewModelScope.launch {
+            _summarizationState.value = SummarizationState.Loading
+            try {
+                val summary = geminiService.summarize(currentText)
+                _summarizationState.value = SummarizationState.Success(summary)
+            } catch (e: Exception) {
+                _summarizationState.value = SummarizationState.Error(e.message ?: "Unknown error")
+            }
+        }
+    }
+
+    fun translateArticle() {
+        val currentText = readerStateStateFlow.value.content.text
+        if (currentText.isNullOrBlank()) {
+            _readerState.update { it.copy(content = ReaderState.Error("No content to translate")) }
+            return
+        }
+        
+        viewModelScope.launch {
+            _readerState.update { it.copy(content = ReaderState.Loading) }
+            try {
+                val translation = geminiService.translate(currentText)
+                _readerState.update { it.copy(content = ReaderState.FullContent(translation)) }
+            } catch (e: Exception) {
+                _readerState.update { it.copy(content = ReaderState.Error(e.message ?: "Unknown error")) }
+            }
+        }
+    }
+    
+    fun clearSummarizationState() {
+        _summarizationState.value = SummarizationState.Idle
+    }
 
     val flowUiState: StateFlow<FlowUiState?> =
         articleListUseCase.pagerFlow
@@ -444,6 +489,13 @@ constructor(
             imageDownloader.downloadImage(url).onSuccess(onSuccess).onFailure(onFailure)
         }
     }
+}
+
+sealed class SummarizationState {
+    object Idle : SummarizationState()
+    object Loading : SummarizationState()
+    data class Success(val summary: String) : SummarizationState()
+    data class Error(val message: String) : SummarizationState()
 }
 
 data class FlowUiState(val pagerData: PagerData, val nextFilterState: FilterState? = null)

@@ -42,8 +42,8 @@ android {
         applicationId = "me.ash.reader"
         minSdk = 26
         targetSdk = 34
-        versionCode = 46
-        versionName = "0.16.1"
+        versionCode = 48
+        versionName = "0.16.3"
 
         buildConfigField(
             "String",
@@ -199,6 +199,9 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.timber)
+    
+    // Gemini
+    implementation(libs.generativeai)
 
     // Testing
     testImplementation(libs.junit)

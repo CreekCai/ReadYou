@@ -140,6 +140,12 @@ class SettingsProvider @Inject constructor(
 
             // Languages
             LocalLanguages provides settings.languages,
+
+            // Gemini
+            LocalGeminiApiKey provides settings.geminiApiKey,
+            LocalGeminiModel provides settings.geminiModel,
+            LocalGeminiPrompt provides settings.geminiPrompt,
+            LocalGeminiTranslationPrompt provides settings.geminiTranslationPrompt,
         ) {
             content()
         }

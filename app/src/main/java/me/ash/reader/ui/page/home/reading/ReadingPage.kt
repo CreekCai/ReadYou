@@ -15,6 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.ExperimentalMaterialApi
@@ -55,6 +56,16 @@ import me.ash.reader.ui.page.adaptive.NavigationAction
 import me.ash.reader.ui.page.adaptive.ReaderState
 import me.ash.reader.ui.page.home.reading.tts.TtsButton
 
+import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import me.ash.reader.ui.component.base.RYDialog
+import me.ash.reader.ui.page.adaptive.SummarizationState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.res.stringResource
+
 private const val UPWARD = 1
 private const val DOWNWARD = -1
 
@@ -75,6 +86,8 @@ fun ReadingPage(
     val readerState = viewModel.readerStateStateFlow.collectAsStateValue()
     val boldCharacters = LocalReadingBoldCharacters.current
     val coroutineScope = rememberCoroutineScope()
+    
+    val summarizationState = viewModel.summarizationState.collectAsStateValue()
 
     var isReaderScrollingDown by remember { mutableStateOf(false) }
     var showFullScreenImageViewer by remember { mutableStateOf(false) }
@@ -112,6 +125,7 @@ fun ReadingPage(
                         navigationAction = navigationAction,
                         onNavButtonClick = onNavAction,
                         onNavigateToStylePage = onNavigateToStylePage,
+                        onTranslate = { viewModel.translateArticle() }
                     )
                 }
 
@@ -333,6 +347,7 @@ fun ReadingPage(
                                     viewModel.textToSpeechManager.stateFlow.collectAsStateValue(),
                             )
                         },
+                        onSummarize = { viewModel.summarizeArticle() }
                     )
                 }
             }
@@ -354,6 +369,27 @@ fun ReadingPage(
                 )
             },
             onDismissRequest = { showFullScreenImageViewer = false },
+        )
+    }
+    
+    if (summarizationState !is SummarizationState.Idle) {
+        RYDialog(
+            visible = true,
+            title = { Text(if (summarizationState is SummarizationState.Error) "Error" else "Summary") },
+            text = {
+                when (summarizationState) {
+                    is SummarizationState.Loading -> Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    is SummarizationState.Success -> Text(summarizationState.summary, modifier = Modifier.verticalScroll(rememberScrollState()))
+                    is SummarizationState.Error -> Text(summarizationState.message)
+                    else -> {}
+                }
+            },
+            onDismissRequest = { viewModel.clearSummarizationState() },
+            confirmButton = {
+                TextButton(onClick = { viewModel.clearSummarizationState() }) {
+                    Text(stringResource(R.string.close))
+                }
+            }
         )
     }
 }

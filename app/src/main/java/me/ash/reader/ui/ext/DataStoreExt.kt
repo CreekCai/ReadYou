@@ -201,6 +201,12 @@ sealed interface PreferencesKey {
         // Languages
         const val languages = "languages"
 
+        // Gemini
+        const val geminiApiKey = "geminiApiKey"
+        const val geminiModel = "geminiModel"
+        const val geminiPrompt = "geminiPrompt"
+        const val geminiTranslationPrompt = "geminiTranslationPrompt"
+
         private val keyList =
             listOf(
                 // Version
@@ -275,6 +281,11 @@ sealed interface PreferencesKey {
                 IntKey(sharedContent),
                 // Languages
                 IntKey(languages),
+                // Gemini
+                StringKey(geminiApiKey),
+                StringKey(geminiModel),
+                StringKey(geminiPrompt),
+                StringKey(geminiTranslationPrompt),
             )
 
         val keys = keyList.associateBy { it.name }
@@ -362,6 +373,12 @@ data class DataStoreKey<T>(val key: Preferences.Key<T>, val type: Class<T>) {
 
         // Languages
         const val languages = "languages"
+
+        // Gemini
+        const val geminiApiKey = "geminiApiKey"
+        const val geminiModel = "geminiModel"
+        const val geminiPrompt = "geminiPrompt"
+        const val geminiTranslationPrompt = "geminiTranslationPrompt"
 
         val keys: MutableMap<String, DataStoreKey<*>> =
             mutableMapOf(
@@ -513,6 +530,15 @@ data class DataStoreKey<T>(val key: Preferences.Key<T>, val type: Class<T>) {
                 sharedContent to DataStoreKey(intPreferencesKey(sharedContent), Int::class.java),
                 // Languages
                 languages to DataStoreKey(intPreferencesKey(languages), Int::class.java),
+                // Gemini
+                geminiApiKey to
+                    DataStoreKey(stringPreferencesKey(geminiApiKey), String::class.java),
+                geminiModel to
+                    DataStoreKey(stringPreferencesKey(geminiModel), String::class.java),
+                geminiPrompt to
+                    DataStoreKey(stringPreferencesKey(geminiPrompt), String::class.java),
+                geminiTranslationPrompt to
+                    DataStoreKey(stringPreferencesKey(geminiTranslationPrompt), String::class.java),
             )
     }
 }

@@ -350,4 +350,10 @@
     <string name="parse_full_content_desc">从网页获取完整内容</string>
     <string name="enable">启用</string>
     <string name="disable">停用</string>
+    <string name="gemini_ai">Gemini AI</string>
+    <string name="gemini_ai_desc">配置 Gemini AI 模型和 API 密钥</string>
+    <string name="api_key">API 密钥</string>
+    <string name="model">模型</string>
+    <string name="ai_summary">AI 摘要</string>
+    <string name="summarizing">正在生成摘要…</string>
 </resources>
