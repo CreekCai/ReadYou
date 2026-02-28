@@ -49,4 +49,21 @@ class GeminiService @Inject constructor(
         val response = generativeModel.generateContent(prompt)
         response.text ?: "No translation generated."
     }
+
+    suspend fun generateInsight(content: String, model: String, prompt: String): String = withContext(ioDispatcher) {
+        val apiKey = settingsProvider.settings.geminiApiKey
+
+        if (apiKey.isBlank()) {
+            throw Exception("API Key is missing. Please configure it in Settings.")
+        }
+
+        val generativeModel = GenerativeModel(
+            modelName = model,
+            apiKey = apiKey
+        )
+
+        val fullPrompt = "$prompt\n\n$content"
+        val response = generativeModel.generateContent(fullPrompt)
+        response.text ?: "No insight generated."
+    }
 }

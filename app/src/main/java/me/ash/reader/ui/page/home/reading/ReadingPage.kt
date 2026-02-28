@@ -16,6 +16,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.ExperimentalMaterialApi
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -59,17 +61,32 @@ import me.ash.reader.ui.page.home.reading.tts.TtsButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.page.adaptive.SummarizationState
+import me.ash.reader.ui.page.adaptive.InsightState
+import me.ash.reader.infrastructure.preference.GeminiModelPreference
+import me.ash.reader.infrastructure.preference.LocalSharedContent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.foundation.layout.Row
 
 private const val UPWARD = 1
 private const val DOWNWARD = -1
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterialApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterialApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class
+)
 @Composable
 fun ReadingPage(
     //    navController: NavHostController,
@@ -86,13 +103,21 @@ fun ReadingPage(
     val readerState = viewModel.readerStateStateFlow.collectAsStateValue()
     val boldCharacters = LocalReadingBoldCharacters.current
     val coroutineScope = rememberCoroutineScope()
+    val sharedContent = LocalSharedContent.current
     
     val summarizationState = viewModel.summarizationState.collectAsStateValue()
+    val insightState = viewModel.insightState.collectAsStateValue()
 
     var isReaderScrollingDown by remember { mutableStateOf(false) }
     var showFullScreenImageViewer by remember { mutableStateOf(false) }
 
     var currentImageData by remember { mutableStateOf(ImageData()) }
+
+    var showInsightDialog by remember { mutableStateOf(false) }
+    var insightPrompt by remember { mutableStateOf("") }
+    var selectedModel by remember { mutableStateOf(GeminiModelPreference.default) }
+    var isModelDropdownExpanded by remember { mutableStateOf(false) }
+    val availableModels = GeminiModelPreference.availableModels
 
     val isShowToolBar =
         if (LocalReadingAutoHideToolbar.current.value) {
@@ -347,7 +372,8 @@ fun ReadingPage(
                                     viewModel.textToSpeechManager.stateFlow.collectAsStateValue(),
                             )
                         },
-                        onSummarize = { viewModel.summarizeArticle() }
+                        onSummarize = { viewModel.summarizeArticle() },
+                        onInsight = { showInsightDialog = true }
                     )
                 }
             }
@@ -388,6 +414,96 @@ fun ReadingPage(
             confirmButton = {
                 TextButton(onClick = { viewModel.clearSummarizationState() }) {
                     Text(stringResource(R.string.close))
+                }
+            }
+        )
+    }
+
+    if (showInsightDialog) {
+        RYDialog(
+            visible = true,
+            title = { Text("Get Insight") },
+            text = {
+                Column {
+                    ExposedDropdownMenuBox(
+                        expanded = isModelDropdownExpanded,
+                        onExpandedChange = { isModelDropdownExpanded = it },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = selectedModel,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Select Model") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isModelDropdownExpanded) },
+                            modifier = Modifier.menuAnchor().fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = isModelDropdownExpanded,
+                            onDismissRequest = { isModelDropdownExpanded = false }
+                        ) {
+                            availableModels.forEach { model ->
+                                DropdownMenuItem(
+                                    text = { Text(model) },
+                                    onClick = {
+                                        selectedModel = model
+                                        isModelDropdownExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = insightPrompt,
+                        onValueChange = { insightPrompt = it },
+                        label = { Text("Prompt") },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        maxLines = 5
+                    )
+                }
+            },
+            onDismissRequest = { showInsightDialog = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    showInsightDialog = false
+                    viewModel.generateInsight(selectedModel, insightPrompt)
+                }) {
+                    Text("Send")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showInsightDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (insightState !is InsightState.Idle) {
+        RYDialog(
+            visible = true,
+            title = { Text(if (insightState is InsightState.Error) "Error" else "Insight") },
+            text = {
+                when (insightState) {
+                    is InsightState.Loading -> Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    is InsightState.Success -> Text(insightState.insight, modifier = Modifier.verticalScroll(rememberScrollState()))
+                    is InsightState.Error -> Text(insightState.message)
+                    else -> {}
+                }
+            },
+            onDismissRequest = { viewModel.clearInsightState() },
+            confirmButton = {
+                Row {
+                    if (insightState is InsightState.Success) {
+                         IconButton(onClick = {
+                             sharedContent.share(context, "Insight", insightState.insight)
+                         }) {
+                             Icon(Icons.Outlined.Share, contentDescription = "Share Insight")
+                         }
+                    }
+                    TextButton(onClick = { viewModel.clearInsightState() }) {
+                        Text(stringResource(R.string.close))
+                    }
                 }
             }
         )

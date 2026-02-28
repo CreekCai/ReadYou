@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.MenuOpen
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -132,14 +131,14 @@ fun TopBar(
                         ) {
                             onTranslate()
                         }
-                        FeedbackIconButton(
-                            modifier = Modifier.size(22.dp),
-                            imageVector = Icons.Outlined.Palette,
-                            contentDescription = stringResource(R.string.style),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        ) {
-                            onNavigateToStylePage()
-                        }
+//                        FeedbackIconButton(
+//                            modifier = Modifier.size(22.dp),
+//                            imageVector = Icons.Outlined.Palette,
+//                            contentDescription = stringResource(R.string.style),
+//                            tint = MaterialTheme.colorScheme.onSurface,
+//                        ) {
+//                            onNavigateToStylePage()
+//                        }
                         FeedbackIconButton(
                             modifier = Modifier.size(20.dp),
                             imageVector = Icons.Outlined.Share,

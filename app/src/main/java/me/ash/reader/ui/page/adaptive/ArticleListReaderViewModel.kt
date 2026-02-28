@@ -44,6 +44,7 @@ import me.ash.reader.infrastructure.android.AndroidImageDownloader
 import me.ash.reader.infrastructure.android.TextToSpeechManager
 import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.infrastructure.di.IODispatcher
+import me.ash.reader.infrastructure.preference.GeminiModelPreference
 import me.ash.reader.infrastructure.preference.PullToLoadNextFeedPreference
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.infrastructure.rss.ReaderCacheHelper
@@ -62,7 +63,7 @@ constructor(
     val diffMapHolder: DiffMapHolder,
     private val filterStateUseCase: FilterStateUseCase,
     private val groupWithFeedsListUseCase: GroupWithFeedsListUseCase,
-    private val settingsProvider: SettingsProvider,
+    val settingsProvider: SettingsProvider,
     private val readerCacheHelper: ReaderCacheHelper,
     val textToSpeechManager: TextToSpeechManager,
     private val imageDownloader: AndroidImageDownloader,
@@ -73,6 +74,9 @@ constructor(
 
     private val _summarizationState = MutableStateFlow<SummarizationState>(SummarizationState.Idle)
     val summarizationState: StateFlow<SummarizationState> = _summarizationState.asStateFlow()
+
+    private val _insightState = MutableStateFlow<InsightState>(InsightState.Idle)
+    val insightState: StateFlow<InsightState> = _insightState.asStateFlow()
 
     fun summarizeArticle() {
         val currentText = readerStateStateFlow.value.content.text
@@ -109,9 +113,31 @@ constructor(
             }
         }
     }
-    
+
+    fun generateInsight(model: String, prompt: String) {
+        val currentText = readerStateStateFlow.value.content.text
+        if (currentText.isNullOrBlank()) {
+            _insightState.value = InsightState.Error("No content for insight")
+            return
+        }
+
+        viewModelScope.launch {
+            _insightState.value = InsightState.Loading
+            try {
+                val insight = geminiService.generateInsight(currentText, model, prompt)
+                _insightState.value = InsightState.Success(insight)
+            } catch (e: Exception) {
+                _insightState.value = InsightState.Error(e.message ?: "Unknown error")
+            }
+        }
+    }
+
     fun clearSummarizationState() {
         _summarizationState.value = SummarizationState.Idle
+    }
+
+    fun clearInsightState() {
+        _insightState.value = InsightState.Idle
     }
 
     val flowUiState: StateFlow<FlowUiState?> =
@@ -496,6 +522,13 @@ sealed class SummarizationState {
     object Loading : SummarizationState()
     data class Success(val summary: String) : SummarizationState()
     data class Error(val message: String) : SummarizationState()
+}
+
+sealed class InsightState {
+    object Idle : InsightState()
+    object Loading : InsightState()
+    data class Success(val insight: String) : InsightState()
+    data class Error(val message: String) : InsightState()
 }
 
 data class FlowUiState(val pagerData: PagerData, val nextFilterState: FilterState? = null)
