@@ -305,6 +305,7 @@ fun ReadingPage(
                                                 currentImageData = ImageData(imgUrl, altText)
                                                 showFullScreenImageViewer = true
                                             },
+                                            summarizationState = summarizationState,
                                         )
                                         PullToLoadIndicator(
                                             state = state,
@@ -395,27 +396,6 @@ fun ReadingPage(
                 )
             },
             onDismissRequest = { showFullScreenImageViewer = false },
-        )
-    }
-    
-    if (summarizationState !is SummarizationState.Idle) {
-        RYDialog(
-            visible = true,
-            title = { Text(if (summarizationState is SummarizationState.Error) "Error" else "Summary") },
-            text = {
-                when (summarizationState) {
-                    is SummarizationState.Loading -> Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    is SummarizationState.Success -> Text(summarizationState.summary, modifier = Modifier.verticalScroll(rememberScrollState()))
-                    is SummarizationState.Error -> Text(summarizationState.message)
-                    else -> {}
-                }
-            },
-            onDismissRequest = { viewModel.clearSummarizationState() },
-            confirmButton = {
-                TextButton(onClick = { viewModel.clearSummarizationState() }) {
-                    Text(stringResource(R.string.close))
-                }
-            }
         )
     }
 
