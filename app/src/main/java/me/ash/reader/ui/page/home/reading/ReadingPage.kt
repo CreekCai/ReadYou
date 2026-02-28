@@ -146,7 +146,8 @@ fun ReadingPage(
                         navigationAction = navigationAction,
                         onNavButtonClick = onNavAction,
                         onNavigateToStylePage = onNavigateToStylePage,
-                        onTranslate = { viewModel.translateArticle() }
+                        onTranslate = { viewModel.translateArticle() },
+                        readerState = readerState
                     )
                 }
 
@@ -428,45 +429,27 @@ fun ReadingPage(
         )
     }
 
-    if (insightState !is InsightState.Idle) {
+    if (insightState is InsightState.Loading) {
         RYDialog(
             visible = true,
-            title = { Text(if (insightState is InsightState.Error) "Error" else "Insight") },
+            title = { Text("Insight") },
             text = {
-                when (insightState) {
-                    is InsightState.Loading -> Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    is InsightState.Success -> {
-                        val parser = Parser.builder().build()
-                        val renderer = HtmlRenderer.builder().build()
-                        val document = parser.parse(insightState.insight)
-                        val html = renderer.render(document)
-                        
-                        LazyColumn {
-                             htmlFormattedText(
-                                inputStream = html.byteInputStream(),
-                                baseUrl = "",
-                                imagePlaceholder = R.drawable.ic_launcher_foreground,
-                                onLinkClick = { /* handle link click */ }
-                            )
-                        }
-                    }
-                    is InsightState.Error -> Text(insightState.message)
-                    else -> {}
-                }
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             },
+            onDismissRequest = { /* Cannot dismiss while loading */ },
+            confirmButton = {},
+            dismissButton = {}
+        )
+    } else if (insightState is InsightState.Error) {
+        val errorState = insightState as InsightState.Error
+        RYDialog(
+            visible = true,
+            title = { Text("Error") },
+            text = { Text(errorState.message) },
             onDismissRequest = { viewModel.clearInsightState() },
             confirmButton = {
-                Row {
-                    if (insightState is InsightState.Success) {
-                         IconButton(onClick = {
-                             sharedContent.share(context, "Insight", insightState.insight)
-                         }) {
-                             Icon(Icons.Outlined.Share, contentDescription = "Share Insight")
-                         }
-                    }
-                    TextButton(onClick = { viewModel.clearInsightState() }) {
-                        Text(stringResource(R.string.close))
-                    }
+                 TextButton(onClick = { viewModel.clearInsightState() }) {
+                    Text(stringResource(R.string.close))
                 }
             }
         )

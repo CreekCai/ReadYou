@@ -48,6 +48,7 @@ import me.ash.reader.infrastructure.preference.LocalSharedContent
 import me.ash.reader.infrastructure.preference.ReadingPageTonalElevationPreference
 import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.page.adaptive.NavigationAction
+import me.ash.reader.ui.page.adaptive.ReaderState
 
 private val sizeSpec = spring<IntSize>(stiffness = 700f)
 
@@ -63,6 +64,7 @@ fun TopBar(
     onNavButtonClick: (NavigationAction) -> Unit = {},
     onNavigateToStylePage: () -> Unit,
     onTranslate: () -> Unit,
+    readerState: ReaderState
 ) {
     val context = LocalContext.current
     val sharedContent = LocalSharedContent.current
@@ -145,7 +147,8 @@ fun TopBar(
                             contentDescription = stringResource(R.string.share),
                             tint = MaterialTheme.colorScheme.onSurface,
                         ) {
-                            sharedContent.share(context, title, link)
+                            val contentToShare = readerState.content.text ?: link
+                            sharedContent.share(context, title, contentToShare)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),

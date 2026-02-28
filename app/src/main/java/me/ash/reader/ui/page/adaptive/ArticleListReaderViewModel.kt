@@ -133,8 +133,10 @@ constructor(
             try {
                 val insight = geminiService.generateInsight(currentText, model, prompt)
                 _insightState.value = InsightState.Success(insight)
+                _readerState.update { it.copy(content = ReaderState.FullContent(insight)) }
             } catch (e: Exception) {
                 _insightState.value = InsightState.Error(e.message ?: "Unknown error")
+                _readerState.update { it.copy(content = ReaderState.Error(e.message ?: "Unknown error")) }
             }
         }
     }
