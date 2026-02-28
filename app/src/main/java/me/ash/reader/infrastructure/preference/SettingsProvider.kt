@@ -145,6 +145,7 @@ class SettingsProvider @Inject constructor(
             LocalGeminiApiKey provides settings.geminiApiKey,
             LocalGeminiModel provides settings.geminiModel,
             LocalGeminiTranslationModel provides settings.geminiTranslationModel,
+            LocalGeminiInsightModel provides settings.geminiInsightModel,
             LocalGeminiPrompt provides settings.geminiPrompt,
             LocalGeminiTranslationPrompt provides settings.geminiTranslationPrompt,
         ) {

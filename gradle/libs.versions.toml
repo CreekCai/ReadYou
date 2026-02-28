@@ -63,6 +63,8 @@ composeBomAlpha = "2025.10.01"
 
 generativeai = "0.9.0"
 
+commonmark = "0.22.0"
+
 [libraries]
 # AboutLibraries
 aboutlibraries-core = { group = "com.mikepenz", name = "aboutlibraries-core", version.ref = "aboutLibsRelease" }
@@ -145,6 +147,9 @@ timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "tim
 
 # Gemini
 generativeai = { group = "com.google.ai.client.generativeai", name = "generativeai", version.ref = "generativeai" }
+
+# Markdown
+commonmark = { group = "org.commonmark", name = "commonmark", version.ref = "commonmark" }
 
 # Testing
 junit = { group = "junit", name = "junit", version.ref = "junit" }

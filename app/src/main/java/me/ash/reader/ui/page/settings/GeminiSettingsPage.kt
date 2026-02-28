@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -16,12 +16,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,11 +40,13 @@ import androidx.compose.ui.unit.dp
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.GeminiApiKeyPreference
 import me.ash.reader.infrastructure.preference.GeminiModelPreference
+import me.ash.reader.infrastructure.preference.GeminiInsightModelPreference
 import me.ash.reader.infrastructure.preference.GeminiPromptPreference
 import me.ash.reader.infrastructure.preference.GeminiTranslationModelPreference
 import me.ash.reader.infrastructure.preference.GeminiTranslationPromptPreference
 import me.ash.reader.infrastructure.preference.LocalGeminiApiKey
 import me.ash.reader.infrastructure.preference.LocalGeminiModel
+import me.ash.reader.infrastructure.preference.LocalGeminiInsightModel
 import me.ash.reader.infrastructure.preference.LocalGeminiPrompt
 import me.ash.reader.infrastructure.preference.LocalGeminiTranslationModel
 import me.ash.reader.infrastructure.preference.LocalGeminiTranslationPrompt
@@ -59,12 +63,15 @@ fun GeminiSettingsPage(
     val apiKey = LocalGeminiApiKey.current
     val model = LocalGeminiModel.current
     val translationModel = LocalGeminiTranslationModel.current
+    val insightModel = LocalGeminiInsightModel.current
     val prompt = LocalGeminiPrompt.current
     val translationPrompt = LocalGeminiTranslationPrompt.current
-    
+
     var expandedModel by remember { mutableStateOf(false) }
     var expandedTranslationModel by remember { mutableStateOf(false) }
+    var expandedInsightModel by remember { mutableStateOf(false) }
     
+    var apiKeyText by remember { mutableStateOf(apiKey) }
     var promptState by remember { mutableStateOf(TextFieldValue(prompt, TextRange(prompt.length))) }
     var translationPromptState by remember { mutableStateOf(TextFieldValue(translationPrompt, TextRange(translationPrompt.length))) }
 
@@ -109,27 +116,19 @@ fun GeminiSettingsPage(
                     item {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = "Configure Gemini AI for summarization and translation features.",
+                                text = "Configure Gemini AI for summarization, translation and insight features.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(bottom = 16.dp)
                             )
 
                             OutlinedTextField(
-                                value = apiKey,
+                                value = apiKeyText,
                                 onValueChange = {
+                                    apiKeyText = it
                                     GeminiApiKeyPreference.put(context, coroutineScope, it)
                                 },
                                 label = { Text("API Key") },
-                                modifier = Modifier.fillMaxWidth(),
-                                suffix = {
-                                    if (apiKey.isNotEmpty()) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_hourglass_empty_black_24dp),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
+                                modifier = Modifier.fillMaxWidth()
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             
@@ -200,6 +199,40 @@ fun GeminiSettingsPage(
                                 }
                             }
                             Spacer(modifier = Modifier.height(16.dp))
+
+                            // Insight Model Selection
+                            ExposedDropdownMenuBox(
+                                expanded = expandedInsightModel,
+                                onExpandedChange = { expandedInsightModel = !expandedInsightModel }
+                            ) {
+                                OutlinedTextField(
+                                    value = insightModel,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text("Insight Model") },
+                                    trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedInsightModel)
+                                    },
+                                    modifier = Modifier.menuAnchor().fillMaxWidth()
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = expandedInsightModel,
+                                    onDismissRequest = { expandedInsightModel = false }
+                                ) {
+                                    val userRequestedModels = GeminiModelPreference.availableModels
+                                    
+                                    userRequestedModels.forEach { m ->
+                                        DropdownMenuItem(
+                                            text = { Text(m) },
+                                            onClick = {
+                                                GeminiInsightModelPreference.put(context, coroutineScope, m)
+                                                expandedInsightModel = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(16.dp))
                             
                             OutlinedTextField(
                                 value = promptState,
@@ -210,16 +243,7 @@ fun GeminiSettingsPage(
                                 label = { Text("Summarization Prompt") },
                                 minLines = 3,
                                 maxLines = 5,
-                                modifier = Modifier.fillMaxWidth(),
-                                suffix = {
-                                    if (promptState.text.isNotEmpty()) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_hourglass_empty_black_24dp),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
+                                modifier = Modifier.fillMaxWidth()
                             )
 
                             Spacer(modifier = Modifier.height(16.dp))
@@ -233,16 +257,7 @@ fun GeminiSettingsPage(
                                 label = { Text("Translation Prompt") },
                                 minLines = 3,
                                 maxLines = 5,
-                                modifier = Modifier.fillMaxWidth(),
-                                suffix = {
-                                    if (translationPromptState.text.isNotEmpty()) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_hourglass_empty_black_24dp),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }

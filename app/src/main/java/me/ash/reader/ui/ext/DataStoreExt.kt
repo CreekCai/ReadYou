@@ -205,6 +205,7 @@ sealed interface PreferencesKey {
         const val geminiApiKey = "geminiApiKey"
         const val geminiModel = "geminiModel"
         const val geminiTranslationModel = "geminiTranslationModel"
+        const val geminiInsightModel = "geminiInsightModel"
         const val geminiPrompt = "geminiPrompt"
         const val geminiTranslationPrompt = "geminiTranslationPrompt"
 
@@ -286,6 +287,7 @@ sealed interface PreferencesKey {
                 StringKey(geminiApiKey),
                 StringKey(geminiModel),
                 StringKey(geminiTranslationModel),
+                StringKey(geminiInsightModel),
                 StringKey(geminiPrompt),
                 StringKey(geminiTranslationPrompt),
             )
@@ -380,6 +382,7 @@ data class DataStoreKey<T>(val key: Preferences.Key<T>, val type: Class<T>) {
         const val geminiApiKey = "geminiApiKey"
         const val geminiModel = "geminiModel"
         const val geminiTranslationModel = "geminiTranslationModel"
+        const val geminiInsightModel = "geminiInsightModel"
         const val geminiPrompt = "geminiPrompt"
         const val geminiTranslationPrompt = "geminiTranslationPrompt"
 
@@ -540,6 +543,8 @@ data class DataStoreKey<T>(val key: Preferences.Key<T>, val type: Class<T>) {
                     DataStoreKey(stringPreferencesKey(geminiModel), String::class.java),
                 geminiTranslationModel to
                     DataStoreKey(stringPreferencesKey(geminiTranslationModel), String::class.java),
+                geminiInsightModel to
+                    DataStoreKey(stringPreferencesKey(geminiInsightModel), String::class.java),
                 geminiPrompt to
                     DataStoreKey(stringPreferencesKey(geminiPrompt), String::class.java),
                 geminiTranslationPrompt to

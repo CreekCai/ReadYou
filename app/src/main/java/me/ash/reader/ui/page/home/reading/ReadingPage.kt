@@ -62,16 +62,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.page.adaptive.SummarizationState
 import me.ash.reader.ui.page.adaptive.InsightState
-import me.ash.reader.infrastructure.preference.GeminiModelPreference
 import me.ash.reader.infrastructure.preference.LocalSharedContent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -80,6 +75,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.foundation.layout.Row
+import org.commonmark.parser.Parser
+import org.commonmark.renderer.html.HtmlRenderer
+import androidx.compose.foundation.lazy.LazyColumn
+import me.ash.reader.ui.component.reader.htmlFormattedText
 
 private const val UPWARD = 1
 private const val DOWNWARD = -1
@@ -115,9 +114,6 @@ fun ReadingPage(
 
     var showInsightDialog by remember { mutableStateOf(false) }
     var insightPrompt by remember { mutableStateOf("") }
-    var selectedModel by remember { mutableStateOf(GeminiModelPreference.default) }
-    var isModelDropdownExpanded by remember { mutableStateOf(false) }
-    val availableModels = GeminiModelPreference.availableModels
 
     val isShowToolBar =
         if (LocalReadingAutoHideToolbar.current.value) {
@@ -328,6 +324,7 @@ fun ReadingPage(
                             readerState.content is ReaderState.FullContent ||
                                 readerState.content is ReaderState.Error,
                         isBoldCharacters = boldCharacters.value,
+                        isSummarized = summarizationState !is SummarizationState.Idle,
                         onUnread = { viewModel.updateReadStatus(it) },
                         onStarred = { viewModel.updateStarredStatus(it) },
                         onNextArticle = {
@@ -405,34 +402,6 @@ fun ReadingPage(
             title = { Text("Get Insight") },
             text = {
                 Column {
-                    ExposedDropdownMenuBox(
-                        expanded = isModelDropdownExpanded,
-                        onExpandedChange = { isModelDropdownExpanded = it },
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = selectedModel,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Select Model") },
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isModelDropdownExpanded) },
-                            modifier = Modifier.menuAnchor().fillMaxWidth()
-                        )
-                        ExposedDropdownMenu(
-                            expanded = isModelDropdownExpanded,
-                            onDismissRequest = { isModelDropdownExpanded = false }
-                        ) {
-                            availableModels.forEach { model ->
-                                DropdownMenuItem(
-                                    text = { Text(model) },
-                                    onClick = {
-                                        selectedModel = model
-                                        isModelDropdownExpanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
                     OutlinedTextField(
                         value = insightPrompt,
                         onValueChange = { insightPrompt = it },
@@ -446,7 +415,7 @@ fun ReadingPage(
             confirmButton = {
                 TextButton(onClick = {
                     showInsightDialog = false
-                    viewModel.generateInsight(selectedModel, insightPrompt)
+                    viewModel.generateInsight(insightPrompt)
                 }) {
                     Text("Send")
                 }
@@ -466,7 +435,21 @@ fun ReadingPage(
             text = {
                 when (insightState) {
                     is InsightState.Loading -> Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    is InsightState.Success -> Text(insightState.insight, modifier = Modifier.verticalScroll(rememberScrollState()))
+                    is InsightState.Success -> {
+                        val parser = Parser.builder().build()
+                        val renderer = HtmlRenderer.builder().build()
+                        val document = parser.parse(insightState.insight)
+                        val html = renderer.render(document)
+                        
+                        LazyColumn {
+                             htmlFormattedText(
+                                inputStream = html.byteInputStream(),
+                                baseUrl = "",
+                                imagePlaceholder = R.drawable.ic_launcher_foreground,
+                                onLinkClick = { /* handle link click */ }
+                            )
+                        }
+                    }
                     is InsightState.Error -> Text(insightState.message)
                     else -> {}
                 }

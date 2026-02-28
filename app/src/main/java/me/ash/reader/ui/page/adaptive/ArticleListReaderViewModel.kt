@@ -79,6 +79,11 @@ constructor(
     val insightState: StateFlow<InsightState> = _insightState.asStateFlow()
 
     fun summarizeArticle() {
+        if (_summarizationState.value !is SummarizationState.Idle) {
+            clearSummarizationState()
+            return
+        }
+
         val currentText = readerStateStateFlow.value.content.text
         if (currentText.isNullOrBlank()) {
              _summarizationState.value = SummarizationState.Error("No content to summarize")
@@ -114,12 +119,14 @@ constructor(
         }
     }
 
-    fun generateInsight(model: String, prompt: String) {
+    fun generateInsight(prompt: String) {
         val currentText = readerStateStateFlow.value.content.text
         if (currentText.isNullOrBlank()) {
             _insightState.value = InsightState.Error("No content for insight")
             return
         }
+
+        val model = settingsProvider.settings.geminiInsightModel
 
         viewModelScope.launch {
             _insightState.value = InsightState.Loading
@@ -344,6 +351,9 @@ constructor(
 
     fun initData(articleId: String, listIndex: Int? = null) {
         viewModelScope.launch {
+            clearSummarizationState()
+            clearInsightState()
+
             val snapshotList = articleListUseCase.itemSnapshotList
 
             val itemByIndex =
@@ -390,6 +400,8 @@ constructor(
     fun clearReadingData() {
         _readingUiState.update { ReadingUiState() }
         _readerState.update { ReaderState() }
+        clearSummarizationState()
+        clearInsightState()
     }
 
     suspend fun ReaderState.renderContent(articleWithFeed: ArticleWithFeed): ReaderState {
