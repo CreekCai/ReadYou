@@ -44,12 +44,14 @@ import me.ash.reader.infrastructure.preference.GeminiInsightModelPreference
 import me.ash.reader.infrastructure.preference.GeminiPromptPreference
 import me.ash.reader.infrastructure.preference.GeminiTranslationModelPreference
 import me.ash.reader.infrastructure.preference.GeminiTranslationPromptPreference
+import me.ash.reader.infrastructure.preference.GeminiInsightPromptPreference
 import me.ash.reader.infrastructure.preference.LocalGeminiApiKey
 import me.ash.reader.infrastructure.preference.LocalGeminiModel
 import me.ash.reader.infrastructure.preference.LocalGeminiInsightModel
 import me.ash.reader.infrastructure.preference.LocalGeminiPrompt
 import me.ash.reader.infrastructure.preference.LocalGeminiTranslationModel
 import me.ash.reader.infrastructure.preference.LocalGeminiTranslationPrompt
+import me.ash.reader.infrastructure.preference.LocalGeminiInsightPrompt
 import me.ash.reader.ui.component.base.FeedbackIconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +68,7 @@ fun GeminiSettingsPage(
     val insightModel = LocalGeminiInsightModel.current
     val prompt = LocalGeminiPrompt.current
     val translationPrompt = LocalGeminiTranslationPrompt.current
+    val insightPrompt = LocalGeminiInsightPrompt.current
 
     var expandedModel by remember { mutableStateOf(false) }
     var expandedTranslationModel by remember { mutableStateOf(false) }
@@ -74,6 +77,7 @@ fun GeminiSettingsPage(
     var apiKeyText by remember { mutableStateOf(apiKey) }
     var promptState by remember { mutableStateOf(TextFieldValue(prompt, TextRange(prompt.length))) }
     var translationPromptState by remember { mutableStateOf(TextFieldValue(translationPrompt, TextRange(translationPrompt.length))) }
+    var insightPromptState by remember { mutableStateOf(TextFieldValue(insightPrompt, TextRange(insightPrompt.length))) }
 
     LaunchedEffect(prompt) {
         if (promptState.text != prompt) {
@@ -84,6 +88,12 @@ fun GeminiSettingsPage(
     LaunchedEffect(translationPrompt) {
         if (translationPromptState.text != translationPrompt) {
             translationPromptState = translationPromptState.copy(text = translationPrompt, selection = TextRange(translationPrompt.length))
+        }
+    }
+
+    LaunchedEffect(insightPrompt) {
+        if (insightPromptState.text != insightPrompt) {
+            insightPromptState = insightPromptState.copy(text = insightPrompt, selection = TextRange(insightPrompt.length))
         }
     }
 
@@ -255,6 +265,20 @@ fun GeminiSettingsPage(
                                     GeminiTranslationPromptPreference.put(context, coroutineScope, it.text)
                                 },
                                 label = { Text("Translation Prompt") },
+                                minLines = 3,
+                                maxLines = 5,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            OutlinedTextField(
+                                value = insightPromptState,
+                                onValueChange = {
+                                    insightPromptState = it
+                                    GeminiInsightPromptPreference.put(context, coroutineScope, it.text)
+                                },
+                                label = { Text("Insight Prompt") },
                                 minLines = 3,
                                 maxLines = 5,
                                 modifier = Modifier.fillMaxWidth()

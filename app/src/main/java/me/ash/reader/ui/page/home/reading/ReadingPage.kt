@@ -112,9 +112,6 @@ fun ReadingPage(
 
     var currentImageData by remember { mutableStateOf(ImageData()) }
 
-    var showInsightDialog by remember { mutableStateOf(false) }
-    var insightPrompt by remember { mutableStateOf("") }
-
     val isShowToolBar =
         if (LocalReadingAutoHideToolbar.current.value) {
             readerState.articleId != null && !isReaderScrollingDown
@@ -372,7 +369,7 @@ fun ReadingPage(
                             )
                         },
                         onSummarize = { viewModel.summarizeArticle() },
-                        onInsight = { showInsightDialog = true }
+                        onInsight = { viewModel.generateInsight() }
                     )
                 }
             }
@@ -394,38 +391,6 @@ fun ReadingPage(
                 )
             },
             onDismissRequest = { showFullScreenImageViewer = false },
-        )
-    }
-
-    if (showInsightDialog) {
-        RYDialog(
-            visible = true,
-            title = { Text("Get Insight") },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = insightPrompt,
-                        onValueChange = { insightPrompt = it },
-                        label = { Text("Prompt") },
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        maxLines = 5
-                    )
-                }
-            },
-            onDismissRequest = { showInsightDialog = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    showInsightDialog = false
-                    viewModel.generateInsight(insightPrompt)
-                }) {
-                    Text("Send")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showInsightDialog = false }) {
-                    Text("Cancel")
-                }
-            }
         )
     }
 

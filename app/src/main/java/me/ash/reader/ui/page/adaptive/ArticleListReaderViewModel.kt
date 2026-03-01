@@ -119,19 +119,17 @@ constructor(
         }
     }
 
-    fun generateInsight(prompt: String) {
+    fun generateInsight() {
         val currentText = readerStateStateFlow.value.content.text
         if (currentText.isNullOrBlank()) {
             _insightState.value = InsightState.Error("No content for insight")
             return
         }
 
-        val model = settingsProvider.settings.geminiInsightModel
-
         viewModelScope.launch {
             _insightState.value = InsightState.Loading
             try {
-                val insight = geminiService.generateInsight(currentText, model, prompt)
+                val insight = geminiService.generateInsight(currentText)
                 _insightState.value = InsightState.Success(insight)
                 _readerState.update { it.copy(content = ReaderState.FullContent(insight)) }
             } catch (e: Exception) {

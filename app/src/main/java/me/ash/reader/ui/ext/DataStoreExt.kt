@@ -208,6 +208,7 @@ sealed interface PreferencesKey {
         const val geminiInsightModel = "geminiInsightModel"
         const val geminiPrompt = "geminiPrompt"
         const val geminiTranslationPrompt = "geminiTranslationPrompt"
+        const val geminiInsightPrompt = "geminiInsightPrompt"
 
         private val keyList =
             listOf(
@@ -290,6 +291,7 @@ sealed interface PreferencesKey {
                 StringKey(geminiInsightModel),
                 StringKey(geminiPrompt),
                 StringKey(geminiTranslationPrompt),
+                StringKey(geminiInsightPrompt),
             )
 
         val keys = keyList.associateBy { it.name }
@@ -385,6 +387,7 @@ data class DataStoreKey<T>(val key: Preferences.Key<T>, val type: Class<T>) {
         const val geminiInsightModel = "geminiInsightModel"
         const val geminiPrompt = "geminiPrompt"
         const val geminiTranslationPrompt = "geminiTranslationPrompt"
+        const val geminiInsightPrompt = "geminiInsightPrompt"
 
         val keys: MutableMap<String, DataStoreKey<*>> =
             mutableMapOf(
@@ -549,6 +552,8 @@ data class DataStoreKey<T>(val key: Preferences.Key<T>, val type: Class<T>) {
                     DataStoreKey(stringPreferencesKey(geminiPrompt), String::class.java),
                 geminiTranslationPrompt to
                     DataStoreKey(stringPreferencesKey(geminiTranslationPrompt), String::class.java),
+                geminiInsightPrompt to
+                    DataStoreKey(stringPreferencesKey(geminiInsightPrompt), String::class.java),
             )
     }
 }

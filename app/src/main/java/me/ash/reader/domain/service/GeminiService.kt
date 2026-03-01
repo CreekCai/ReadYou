@@ -33,9 +33,7 @@ class GeminiService @Inject constructor(
 
         val prompt = "$userPrompt\n\n$content"
         val response = generativeModel.generateContent(prompt)
-        val summaryText = response.text ?: "No summary generated."
-        val document = parser.parse(summaryText)
-        renderer.render(document)
+        response.text ?: "No summary generated."
     }
 
     suspend fun translate(content: String): String = withContext(ioDispatcher) {
@@ -60,19 +58,21 @@ class GeminiService @Inject constructor(
         renderer.render(document)
     }
 
-    suspend fun generateInsight(content: String, model: String, prompt: String): String = withContext(ioDispatcher) {
+    suspend fun generateInsight(content: String): String = withContext(ioDispatcher) {
         val apiKey = settingsProvider.settings.geminiApiKey
+        val modelName = settingsProvider.settings.geminiInsightModel
+        val userPrompt = settingsProvider.settings.geminiInsightPrompt
 
         if (apiKey.isBlank()) {
             throw Exception("API Key is missing. Please configure it in Settings.")
         }
 
         val generativeModel = GenerativeModel(
-            modelName = model,
+            modelName = modelName,
             apiKey = apiKey
         )
 
-        val fullPrompt = "$prompt\n\n$content"
+        val fullPrompt = "$userPrompt\n\n$content"
         val response = generativeModel.generateContent(fullPrompt)
         val insightText = response.text ?: "No insight generated."
         

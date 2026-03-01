@@ -97,5 +97,6 @@ fun Preferences.toSettings(): Settings {
         geminiInsightModel = GeminiInsightModelPreference.fromPreferences(this),
         geminiPrompt = GeminiPromptPreference.fromPreferences(this),
         geminiTranslationPrompt = GeminiTranslationPromptPreference.fromPreferences(this),
+        geminiInsightPrompt = GeminiInsightPromptPreference.fromPreferences(this),
     )
 }

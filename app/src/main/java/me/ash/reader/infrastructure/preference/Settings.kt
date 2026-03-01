@@ -90,4 +90,5 @@ data class Settings(
     val geminiInsightModel: String = GeminiInsightModelPreference.default,
     val geminiPrompt: String = GeminiPromptPreference.default,
     val geminiTranslationPrompt: String = GeminiTranslationPromptPreference.default,
+    val geminiInsightPrompt: String = GeminiInsightPromptPreference.default,
 )
