@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.FiberManualRecord
 import androidx.compose.material.icons.outlined.Headphones
@@ -56,6 +57,7 @@ fun BottomBar(
     isFullContent: Boolean,
     isBoldCharacters: Boolean,
     isSummarized: Boolean,
+    isInsightShown: Boolean,
     ttsButton: @Composable () -> Unit,
     onUnread: (isUnread: Boolean) -> Unit = {},
     onStarred: (isStarred: Boolean) -> Unit = {},
@@ -104,9 +106,17 @@ fun BottomBar(
                         CanBeDisabledIconButton(
                             modifier = Modifier.size(40.dp),
                             disabled = false,
-                            imageVector = Icons.Outlined.Lightbulb,
+                            imageVector = if (isInsightShown) {
+                                Icons.Filled.Lightbulb
+                            } else {
+                                Icons.Outlined.Lightbulb
+                            },
                             contentDescription = "Insight",
-                            tint = MaterialTheme.colorScheme.outline,
+                            tint = if (isInsightShown) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.outline
+                            },
                         ) {
                             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                             onInsight()

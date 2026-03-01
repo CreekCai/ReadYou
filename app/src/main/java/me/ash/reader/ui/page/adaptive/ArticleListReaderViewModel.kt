@@ -119,21 +119,37 @@ constructor(
         }
     }
 
+    // Stores the original content before Insight is shown
+    private var originalContentBeforeInsight: ReaderState.ContentState? = null
+
     fun generateInsight() {
+        // Toggle off if already showing insight
+        if (_insightState.value is InsightState.Success) {
+            clearInsightState()
+            return
+        }
+
         val currentText = readerStateStateFlow.value.content.text
         if (currentText.isNullOrBlank()) {
             _insightState.value = InsightState.Error("No content for insight")
             return
         }
 
+        // Store original content to restore later
+        originalContentBeforeInsight = readerStateStateFlow.value.content
+
         viewModelScope.launch {
+            // Set loading state both in insightState and readerState to show LoadingIndicator
             _insightState.value = InsightState.Loading
+            _readerState.update { it.copy(content = ReaderState.Loading) }
+            
             try {
                 val insight = geminiService.generateInsight(currentText)
                 _insightState.value = InsightState.Success(insight)
                 _readerState.update { it.copy(content = ReaderState.FullContent(insight)) }
             } catch (e: Exception) {
                 _insightState.value = InsightState.Error(e.message ?: "Unknown error")
+                // Restore original content on error or show error
                 _readerState.update { it.copy(content = ReaderState.Error(e.message ?: "Unknown error")) }
             }
         }
@@ -145,6 +161,11 @@ constructor(
 
     fun clearInsightState() {
         _insightState.value = InsightState.Idle
+        // Restore original content if available
+        originalContentBeforeInsight?.let { original ->
+            _readerState.update { it.copy(content = original) }
+        }
+        originalContentBeforeInsight = null
     }
 
     val flowUiState: StateFlow<FlowUiState?> =
@@ -352,7 +373,9 @@ constructor(
     fun initData(articleId: String, listIndex: Int? = null) {
         viewModelScope.launch {
             clearSummarizationState()
-            clearInsightState()
+            // Clear insight and reset original content reference
+            _insightState.value = InsightState.Idle
+            originalContentBeforeInsight = null
 
             val snapshotList = articleListUseCase.itemSnapshotList
 

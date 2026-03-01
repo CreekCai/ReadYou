@@ -323,6 +323,7 @@ fun ReadingPage(
                                 readerState.content is ReaderState.Error,
                         isBoldCharacters = boldCharacters.value,
                         isSummarized = summarizationState !is SummarizationState.Idle,
+                        isInsightShown = insightState is InsightState.Success,
                         onUnread = { viewModel.updateReadStatus(it) },
                         onStarred = { viewModel.updateStarredStatus(it) },
                         onNextArticle = {
@@ -394,18 +395,10 @@ fun ReadingPage(
         )
     }
 
-    if (insightState is InsightState.Loading) {
-        RYDialog(
-            visible = true,
-            title = { Text("Insight") },
-            text = {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            },
-            onDismissRequest = { /* Cannot dismiss while loading */ },
-            confirmButton = {},
-            dismissButton = {}
-        )
-    } else if (insightState is InsightState.Error) {
+    // Removed the Loading dialog for InsightState.Loading since it's now handled by the generic LoadingIndicator via ReaderState.Loading
+    // Removed the Error dialog for InsightState.Error as well since ReaderState.Error will handle it or we can handle it here but the request was to treat it like FullContent loading.
+    
+    if (insightState is InsightState.Error) {
         val errorState = insightState as InsightState.Error
         RYDialog(
             visible = true,
