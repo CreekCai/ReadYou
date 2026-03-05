@@ -68,4 +68,7 @@ sealed interface Route : NavKey {
     
     // Gemini
     @Serializable data object GeminiSettings : Route
+
+    // TTS
+    @Serializable data object TtsSettings : Route
 }

@@ -98,5 +98,8 @@ fun Preferences.toSettings(): Settings {
         geminiPrompt = GeminiPromptPreference.fromPreferences(this),
         geminiTranslationPrompt = GeminiTranslationPromptPreference.fromPreferences(this),
         geminiInsightPrompt = GeminiInsightPromptPreference.fromPreferences(this),
+
+        // TTS
+        ttsConfig = TtsConfigPreference.fromPreferences(this),
     )
 }

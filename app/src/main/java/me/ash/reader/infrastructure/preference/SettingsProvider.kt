@@ -149,6 +149,9 @@ class SettingsProvider @Inject constructor(
             LocalGeminiPrompt provides settings.geminiPrompt,
             LocalGeminiTranslationPrompt provides settings.geminiTranslationPrompt,
             LocalGeminiInsightPrompt provides settings.geminiInsightPrompt,
+
+            // TTS
+            LocalTtsConfig provides settings.ttsConfig,
         ) {
             content()
         }

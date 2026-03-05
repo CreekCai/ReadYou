@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.TipsAndUpdates
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.rounded.Close
@@ -55,6 +56,7 @@ fun SettingsPage(
     navigateToTroubleshooting: () -> Unit,
     navigateToTipsAndSupport: () -> Unit,
     navigateToGeminiSettings: () -> Unit,
+    navigateToTtsSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val newVersion = LocalNewVersionNumber.current
@@ -98,11 +100,6 @@ fun SettingsPage(
                             }
                             Spacer(modifier = Modifier.height(16.dp))
                         }
-                        // Banner(
-                        //     title = stringResource(R.string.in_coding),
-                        //     desc = stringResource(R.string.coming_soon),
-                        //     icon = Icons.Outlined.Lightbulb,
-                        // )
                     }
                 }
                 item {
@@ -135,6 +132,14 @@ fun SettingsPage(
                         desc = stringResource(R.string.interaction_desc),
                         icon = Icons.Outlined.TouchApp,
                         onClick = navigateToInteraction
+                    )
+                }
+                item {
+                    SelectableSettingGroupItem(
+                        title = "Text-to-Speech",
+                        desc = "Configure TTS engine",
+                        icon = Icons.Outlined.RecordVoiceOver,
+                        onClick = navigateToTtsSettings
                     )
                 }
                 item {

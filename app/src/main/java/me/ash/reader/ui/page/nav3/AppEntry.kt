@@ -54,6 +54,7 @@ import me.ash.reader.ui.page.settings.tips.LicenseListPage
 import me.ash.reader.ui.page.settings.tips.TipsAndSupportPage
 import me.ash.reader.ui.page.settings.troubleshooting.TroubleshootingPage
 import me.ash.reader.ui.page.startup.StartupPage
+import me.ash.reader.ui.page.settings.tts.TtsSettingsPage
 
 private const val INITIAL_OFFSET_FACTOR = 0.10f
 
@@ -170,6 +171,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 },
                                 navigateToTipsAndSupport = { backStack.add(Route.TipsAndSupport) },
                                 navigateToGeminiSettings = { backStack.add(Route.GeminiSettings) },
+                                navigateToTtsSettings = { backStack.add(Route.TtsSettings) },
                             )
                         }
                     Route.Accounts ->
@@ -256,6 +258,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                         }
                     Route.LicenseList -> NavEntry(key) { LicenseListPage(onBack = onBack) }
                     Route.GeminiSettings -> NavEntry(key) { GeminiSettingsPage(onBack = onBack) }
+                    Route.TtsSettings -> NavEntry(key) { TtsSettingsPage(onBack = onBack) }
                     else -> NavEntry(key) { throw Exception("Unknown destination") }
                 }
             },

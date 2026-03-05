@@ -91,4 +91,7 @@ data class Settings(
     val geminiPrompt: String = GeminiPromptPreference.default,
     val geminiTranslationPrompt: String = GeminiTranslationPromptPreference.default,
     val geminiInsightPrompt: String = GeminiInsightPromptPreference.default,
+
+    // TTS
+    val ttsConfig: String = TtsConfigPreference.default,
 )
