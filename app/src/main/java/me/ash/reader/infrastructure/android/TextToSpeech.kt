@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.os.Build
+import android.os.PowerManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.text.Html
@@ -41,7 +42,15 @@ class TextToSpeechManager @Inject constructor(
         get() = stateFlow.value
         private set(value) {
             _stateFlow.value = value
+            if (value is State.Reading || value is State.Preparing) {
+                acquireWakeLock()
+            } else {
+                releaseWakeLock()
+            }
         }
+
+    // WakeLock for keeping screen on / CPU running
+    private var wakeLock: PowerManager.WakeLock? = null
 
     // Local TTS Engine
     private val localTts: TextToSpeech = initLocalTts()
@@ -49,6 +58,45 @@ class TextToSpeechManager @Inject constructor(
     // Network TTS
     private var mediaPlayer: MediaPlayer? = null
     private var ttsUrlTemplate: String = ""
+
+    init {
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = powerManager.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "Reader:TextToSpeechWakeLock"
+        ).apply {
+            setReferenceCounted(false)
+        }
+    }
+
+    private fun acquireWakeLock() {
+        wakeLock?.let {
+            if (!it.isHeld) {
+                // Set a safe timeout (e.g., 30 minutes) to prevent infinite lock in case of bugs.
+                // Since acquire() is called every time a new segment starts, this timeout is constantly refreshed.
+                it.acquire(30 * 60 * 1000L)
+            } else {
+                // If already held, calling acquire again (with ref count false) might not update timeout 
+                // depending on implementation, but typically we want to ensure it stays held.
+                // For safety with setReferenceCounted(false), we can release and re-acquire to refresh timeout
+                // or just rely on the fact that segments are short.
+                // A simple acquire with timeout updates the timeout for the lock.
+                it.acquire(30 * 60 * 1000L)
+            }
+        }
+    }
+
+    private fun releaseWakeLock() {
+        try {
+            wakeLock?.let {
+                if (it.isHeld) {
+                    it.release()
+                }
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "Error releasing WakeLock")
+        }
+    }
 
     private fun initLocalTts(): TextToSpeech {
         return TextToSpeech(context, TextToSpeech.OnInitListener {
@@ -122,7 +170,6 @@ class TextToSpeechManager @Inject constructor(
     
     // Improved splitting logic: Paragraphs -> Sentences -> Chunks
     private fun splitTextIntoSegments(text: String): List<String> {
-        // Adjust length to be safer for various TTS engines and URL limits
         val maxSegmentLength = 300 
         
         return text.split("\n")
@@ -131,7 +178,6 @@ class TextToSpeechManager @Inject constructor(
                 if (paragraph.length <= maxSegmentLength) {
                     listOf(paragraph)
                 } else {
-                    // 1. Split by sentence ending punctuation (Chinese/English)
                     val sentences = paragraph.split(Regex("(?<=[。？！.?!])"))
                         .filter { it.isNotBlank() }
                     
@@ -139,11 +185,9 @@ class TextToSpeechManager @Inject constructor(
                         if (sentence.length <= maxSegmentLength) {
                             listOf(sentence)
                         } else {
-                            // 2. If a single sentence is still too long, split by comma-like pauses
                             val parts = sentence.split(Regex("(?<=[，,、;；])"))
                                 .filter { it.isNotBlank() }
                             
-                            // 3. If parts are still too long, chunk by character count as last resort
                             parts.flatMap { part ->
                                 if (part.length <= maxSegmentLength) {
                                     listOf(part)
@@ -158,7 +202,7 @@ class TextToSpeechManager @Inject constructor(
     }
 
     fun stop() {
-        // Stop Local
+        // Ensure resources are released
         try {
             if (localTts.isSpeaking) {
                 localTts.stop()
@@ -167,10 +211,16 @@ class TextToSpeechManager @Inject constructor(
             Timber.w(e, "Error stopping local TTS")
         }
         
-        // Stop Network
-        stopMediaPlayer()
-        
-        state = State.Idle
+        try {
+            stopMediaPlayer()
+        } catch (e: Exception) {
+            Timber.w(e, "Error stopping media player")
+        }
+
+        // Must reset state to Idle to release WakeLock (via setter)
+        if (state != State.Idle) {
+            state = State.Idle
+        }
     }
     
     private fun stopMediaPlayer() {
@@ -191,7 +241,6 @@ class TextToSpeechManager @Inject constructor(
 
     private fun readTextWithLocal(fullText: String, segments: List<String>) {
          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // Only try to set language if segments are not empty, picking a sample
             if (segments.isNotEmpty()) {
                 val sampleText = segments.first().take(500)
                 val locale = context.detectLocaleFromText(sampleText).firstOrNull()?.locale
@@ -204,8 +253,8 @@ class TextToSpeechManager @Inject constructor(
         localTts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 val index = utteranceId?.toIntOrNull() ?: 0
-                // Only update state if we are still conceptually "reading"
                 if (state !is State.Idle) {
+                    // Update state, which refreshes WakeLock timeout
                     state = State.Reading(index, segments.size)
                 }
             }
@@ -213,7 +262,6 @@ class TextToSpeechManager @Inject constructor(
             override fun onDone(utteranceId: String?) {
                 val index = utteranceId?.toIntOrNull() ?: 0
                 val cur = state
-                // If this was the last segment, set to Idle
                 if (cur is State.Reading && index >= cur.total - 1) { 
                    state = State.Idle
                 }
@@ -225,11 +273,9 @@ class TextToSpeechManager @Inject constructor(
             }
         })
 
-        // Queue all segments
         segments.forEachIndexed { index, segment ->
             if (segment.length < TextToSpeech.getMaxSpeechInputLength()) {
                 val params = android.os.Bundle()
-                // Use utterance ID to track progress
                 localTts.speak(segment, TextToSpeech.QUEUE_ADD, params, index.toString())
             } else {
                  Timber.e("Segment still too long for local TTS: ${segment.length}")
@@ -245,22 +291,20 @@ class TextToSpeechManager @Inject constructor(
             return
         }
         
-        // Start recursive playback chain
         playNextSegmentNetwork(segments, 0)
     }
 
     private fun playNextSegmentNetwork(segments: List<String>, index: Int) {
-        // Check bounds and state
         if (index >= segments.size) {
             state = State.Idle
             return
         }
         if (state == State.Idle) return
 
+        // Update state, which refreshes WakeLock timeout
         state = State.Reading(index + 1, segments.size)
         val text = segments[index]
         
-        // Skip empty segments to avoid unnecessary network calls
         if (text.isBlank()) {
             playNextSegmentNetwork(segments, index + 1)
             return
@@ -272,7 +316,7 @@ class TextToSpeechManager @Inject constructor(
             val url = generateNetworkUrl(text, speakSpeed)
             if (url == null) {
                 Timber.e("Generated URL is null for segment: $text")
-                playNextSegmentNetwork(segments, index + 1) // Try next instead of failing entire book
+                playNextSegmentNetwork(segments, index + 1)
                 return
             }
             
@@ -282,7 +326,7 @@ class TextToSpeechManager @Inject constructor(
                 },
                 onError = {
                     Timber.e("Network TTS playback failed for segment $index")
-                    playNextSegmentNetwork(segments, index + 1) // Continue to next segment on error
+                    playNextSegmentNetwork(segments, index + 1)
                 }
             )
         } catch (e: Exception) {
@@ -294,11 +338,9 @@ class TextToSpeechManager @Inject constructor(
     private fun generateNetworkUrl(speakText: String, speakSpeed: Float): String? {
         if (ttsUrlTemplate.isEmpty()) return null
         
-        // Safely format speed
         val rate = speakSpeed / 10f
         var finalUrl = ttsUrlTemplate.replace("{{speakSpeed/10}}", rate.toString())
 
-        // Basic escape for JSON/URL safety if the template expects it
         val escapedText = speakText
             .replace("&", "&amp;")
             .replace("\"", "&quot;")
@@ -306,17 +348,14 @@ class TextToSpeechManager @Inject constructor(
             .replace("<", "&lt;")
             .replace(">", "&gt;")
 
-        // Encode full text component for URL query param
         val urlEncodedText = URLEncoder.encode(escapedText, "UTF-8")
         
-        // Regex replacement
         val textTemplateRegex = "\\{\\{.*?speakText.*?\\}\\}".toRegex()
         
         return finalUrl.replace(textTemplateRegex, urlEncodedText)
     }
 
     private fun playAudioStream(url: String, onCompletion: () -> Unit, onError: () -> Unit) {
-        // Stop any existing playback
         stopMediaPlayer()
         
         mediaPlayer = MediaPlayer().apply {
@@ -326,9 +365,12 @@ class TextToSpeechManager @Inject constructor(
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .build()
             )
+            // Hold a separate WakeLock within MediaPlayer during playback
+            setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
+            
             try {
                 setDataSource(url)
-                prepareAsync() // Use async preparation to avoid blocking UI thread
+                prepareAsync()
                 
                 setOnPreparedListener { 
                     it.start() 
@@ -341,7 +383,7 @@ class TextToSpeechManager @Inject constructor(
                 setOnErrorListener { _, what, extra ->
                     Timber.e("MediaPlayer error: what=$what, extra=$extra")
                     onError()
-                    true // Handled
+                    true
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Error setting data source or preparing MediaPlayer")
